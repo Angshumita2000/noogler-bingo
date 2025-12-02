@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Namaste Noogler Bingo</title>
+    <style>
+        :root {
+            --g-blue: #4285F4;
+            --g-red: #EA4335;
+            --g-yellow: #FBBC05;
+            --g-green: #34A853;
+            --bg-color: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Google Sans', Roboto, Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+            color: #202124;
+        }
+
+        h1 {
+            color: var(--g-blue);
+            margin-bottom: 5px;
+            font-size: 1.8rem;
+        }
+
+        .subtitle {
+            color: #5f6368;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        .instructions {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+            margin-bottom: 20px;
+            font-size: 0.85rem;
+            text-align: left;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .instructions strong {
+            color: var(--g-red);
+        }
+
+        /* Bingo Grid */
+        .bingo-container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            max-width: 800px;
+            margin: 0 auto;
+            margin-bottom: 40px;
+        }
+
+        .header-cell {
+            font-weight: bold;
+            font-size: 1.5rem;
+            padding: 10px;
+            color: white;
+            border-radius: 4px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .bg-b { background-color: var(--g-blue); }
+        .bg-i { background-color: var(--g-red); }
+        .bg-n { background-color: var(--g-yellow); color: #444 !important; }
+        .bg-g { background-color: var(--g-blue); }
+        .bg-o { background-color: var(--g-green); }
+
+        .bingo-cell {
+            background: white;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 5px;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            position: relative;
+            user-select: none;
+        }
+
+        .bingo-cell:active {
+            transform: scale(0.98);
+        }
+
+        .bingo-cell.filled {
+            background-color: #e6f4ea;
+            border: 2px solid var(--g-green);
+            color: #0d652d;
+        }
+
+        .cell-task {
+            font-size: 0.65rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+            line-height: 1.2;
+        }
+
+        .cell-proof {
+            font-size: 0.55rem;
+            color: #5f6368;
+            font-style: italic;
+        }
+        
+        .filled .cell-proof {
+            display: none;
+        }
+
+        .ldap-display {
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: var(--g-blue);
+            margin-top: 4px;
+            background: rgba(255,255,255,0.8);
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        .modal h3 { margin-top: 0; color: var(--g-blue); }
+        
+        .modal-proof-box {
+            background: #f1f3f4;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-style: italic;
+            color: #444;
+        }
+
+        input[type="text"] {
+            width: 80%;
+            padding: 10px;
+            font-size: 1rem;
+            border: 2px solid #dadce0;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--g-blue);
+            outline: none;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .btn-save { background-color: var(--g-blue); color: white; }
+        .btn-cancel { background-color: transparent; color: #5f6368; margin-right: 10px; }
+        .btn-reset { background-color: #f1f3f4; color: var(--g-red); font-size: 0.8rem; margin-top: 30px;}
+
+        /* Confetti for Win */
+        .confetti {
+            position: fixed;
+            width: 10px; height: 10px;
+            background-color: #f2d74e;
+            animation: fall linear forwards;
+            z-index: 9999;
+        }
+        @keyframes fall { to { transform: translateY(100vh) rotate(720deg); } }
+
+        /* Media Queries for Mobile */
+        @media (max-width: 600px) {
+            .bingo-container {
+                gap: 3px;
+            }
+            .cell-task { font-size: 0.55rem; }
+            .cell-proof { display: none; } /* Hide proof on grid for mobile, show in modal */
+            .header-cell { font-size: 1.2rem; padding: 5px; }
+            .bingo-cell { min-height: 65px; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>NAMASTE NOOGLER BINGO</h1>
+    <div class="subtitle">Welcome to Google Hyderabad Noogler Social!</div>
+
+    <div class="instructions">
+        <strong>Instructions:</strong>
+        <ul style="margin: 5px 0; padding-left: 20px;">
+            <li><strong>One Box Per Person:</strong> Find unique people! No duplicates.</li>
+            <li><strong>Verify Proof:</strong> Ask for the proof listed!</li>
+            <li><strong>Tap a Box:</strong> Enter their LDAP/Name to claim it.</li>
+        </ul>
+    </div>
+
+    <div class="bingo-container" id="bingoGrid">
+        <div class="header-cell bg-b">B</div>
+        <div class="header-cell bg-i">I</div>
+        <div class="header-cell bg-n">N</div>
+        <div class="header-cell bg-g">G</div>
+        <div class="header-cell bg-o">O</div>
+        </div>
+
+    <button class="btn-reset" onclick="resetBoard()">Reset Board</button>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h3 id="modalTitle">Task Title</h3>
+            <div class="modal-proof-box" id="modalProof">Proof Requirement</div>
+            
+            <p style="font-size: 0.9rem; margin-bottom: 5px;">Who completed this?</p>
+            <input type="text" id="ldapInput" placeholder="Enter LDAP or Name" autocomplete="off">
+            
+            <div>
+                <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn-save" onclick="saveLDAP()">Mark Complete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data derived from your prompt - Column Order
+        const colB = [
+            { task: "Has a pet at home", proof: "Show a photo of their pet!" },
+            { task: "Has Google swag right now", proof: "Show the swag with Google logo" },
+            { task: "Been to a concert (last 3yrs)", proof: "Show pic/ticket" },
+            { task: "Joined < 1 month ago", proof: "Share LDAP/Join Date" },
+            { task: "Has done 1 solo trip", proof: "Show ticket/pic" }
+        ];
+
+        const colI = [
+            { task: "Knows 4+ Acronyms", proof: "Recite 4 (e.g., OKR, PRD, CL, TGIT)" },
+            { task: "Commutes via GCab", proof: "Show app history or roster" },
+            { task: "Has 0 unread emails", proof: "Show Gmail inbox count is 0" },
+            { task: "Lived in 3+ countries", proof: "Name them & what they did there" },
+            { task: "Has gone on team offsite", proof: "Show pic" }
+        ];
+
+        const colN = [
+            { task: "Relocated to HYD for role", proof: "Name hometown" },
+            { task: "Subscribed to Daily Insider", proof: "Show MoMA badge" },
+            { task: "Learned HYD slang word", proof: "Use 'Nakko' or 'Light lo' in sentence" },
+            { task: "Plays Instrument", proof: "Show a video" },
+            { task: "Has 3+ siblings", proof: "Show a pic/Ask names" }
+        ];
+
+        const colG = [
+            { task: "Posted/Lurked Memegen", proof: "Open Memegen or name top meme" },
+            { task: "Attended UMANG session", proof: "Share date or experience" },
+            { task: "Visited 2+ Google Offices", proof: "Name the locations" },
+            { task: "Has joined as Manager", proof: "Check LDAP title" },
+            { task: "Done extreme sport", proof: "Show a pic (Skydiving, etc.)" }
+        ];
+
+        const colO = [
+            { task: "Speaks 4+ languages", proof: "Say 'Hello' in all 4" },
+            { task: "Has met Director/VP", proof: "Show cal invite or pic" },
+            { task: "Has ridden a GBike", proof: "Show pic or describe color" },
+            { task: "Run a marathon/half?", proof: "Show pic" },
+            { task: "Knows go/nohello", proof: "Show badge or chat status" }
+        ];
+
+        // Combine into Row Order for CSS Grid (Index 0=B1, 1=I1, 2=N1...)
+        // Actually simpler: Let's fill by Row.
+        // Row 1: B[0], I[0], N[0], G[0], O[0]
+        let gridData = [];
+        for(let i=0; i<5; i++) {
+            gridData.push(colB[i]);
+            gridData.push(colI[i]);
+            gridData.push(colN[i]);
+            gridData.push(colG[i]);
+            gridData.push(colO[i]);
+        }
+
+        // State Management
+        let bingoState = JSON.parse(localStorage.getItem('nooglerBingoState')) || {};
+        let currentCellIndex = null;
+
+        const gridContainer = document.getElementById('bingoGrid');
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalProof = document.getElementById('modalProof');
+        const ldapInput = document.getElementById('ldapInput');
+
+        // Render Grid
+        function renderGrid() {
+            gridContainer.innerHTML = `
+                <div class="header-cell bg-b">B</div>
+                <div class="header-cell bg-i">I</div>
+                <div class="header-cell bg-n">N</div>
+                <div class="header-cell bg-g">G</div>
+                <div class="header-cell bg-o">O</div>
+            `;
+            
+            gridData.forEach((item, index) => {
+                const cell = document.createElement('div');
+                cell.className = 'bingo-cell';
+                if (bingoState[index]) {
+                    cell.classList.add('filled');
+                    cell.innerHTML = `
+                        <div class="cell-task">${item.task}</div>
+                        <div class="ldap-display">${bingoState[index]}</div>
+                    `;
+                } else {
+                    cell.innerHTML = `
+                        <div class="cell-task">${item.task}</div>
+                        <div class="cell-proof">${item.proof}</div>
+                    `;
+                }
+                cell.onclick = () => openModal(index);
+                gridContainer.appendChild(cell);
+            });
+        }
+
+        function openModal(index) {
+            currentCellIndex = index;
+            const item = gridData[index];
+            modalTitle.innerText = item.task;
+            modalProof.innerText = "Proof: " + item.proof;
+            
+            // Pre-fill if already done
+            ldapInput.value = bingoState[index] || "";
+            
+            modal.style.display = 'flex';
+            ldapInput.focus();
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        function saveLDAP() {
+            const val = ldapInput.value.trim();
+            if (!val) return;
+
+            // Check for duplicates (Unique Person Rule)
+            // But allow editing the SAME cell
+            const existingEntries = Object.entries(bingoState);
+            const isDuplicate = existingEntries.some(([idx, name]) => {
+                return name.toLowerCase() === val.toLowerCase() && parseInt(idx) !== currentCellIndex;
+            });
+
+            if (isDuplicate) {
+                alert("Only one box per person! " + val + " has already signed another box.");
+                return;
+            }
+
+            bingoState[currentCellIndex] = val;
+            localStorage.setItem('nooglerBingoState', JSON.stringify(bingoState));
+            renderGrid();
+            closeModal();
+            checkWin();
+        }
+
+        function resetBoard() {
+            if(confirm("Are you sure you want to clear your board?")) {
+                bingoState = {};
+                localStorage.removeItem('nooglerBingoState');
+                renderGrid();
+            }
+        }
+
+        function checkWin() {
+            // Simple check if 5 items are filled. 
+            // In a real game we check rows/cols, but for a mixer, 
+            // any 5 filled usually gets a cheer!
+            // Let's do a simple animation if they have >= 5 entries.
+            if (Object.keys(bingoState).length === 5 || Object.keys(bingoState).length === 25) {
+                shootConfetti();
+            }
+        }
+
+        function shootConfetti() {
+            for(let i=0; i<50; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.animationDuration = Math.random() * 3 + 2 + 's';
+                confetti.style.backgroundColor = ['#4285F4', '#EA4335', '#FBBC05', '#34A853'][Math.floor(Math.random()*4)];
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 5000);
+            }
+        }
+
+        // Initialize
+        renderGrid();
+
+    </script>
+</body>
+</html>
